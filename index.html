@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banker's Algorithm Pro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #050505;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* The Animated Background You Liked */
+        .bg-animate {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 30%, #220044 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, #002244 0%, transparent 40%);
+            z-index: -1;
+        }
+
+        .bg-animate::after {
+            content: "";
+            position: absolute;
+            width: 200%; height: 200%;
+            top: -50%; left: -50%;
+            background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            opacity: 0.1;
+            animation: rotateBg 60s linear infinite;
+        }
+
+        @keyframes rotateBg {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1000px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            text-align: center;
+            margin: 20px;
+            position: relative;
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00f2fe, #4facfe, #00f2fe);
+            background-size: 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: flowText 5s linear infinite;
+        }
+
+        @keyframes flowText { to { background-position: 200%; } }
+
+        .input-group { display: flex; justify-content: center; gap: 20px; margin-bottom: 25px; }
+        
+        .input-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #4facfe;
+            padding: 10px 15px;
+            border-radius: 12px;
+            display: flex; gap: 10px; align-items: center;
+        }
+
+        input {
+            width: 55px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #00f2fe;
+            font-weight: bold;
+            text-align: center;
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            margin: 10px;
+        }
+
+        .btn-gen { background: transparent; border: 2px solid #4facfe; color: #4facfe; }
+        .btn-gen:hover { background: #4facfe; color: #000; box-shadow: 0 0 15px #4facfe; }
+
+        .btn-run { background: linear-gradient(90deg, #ff00cc, #3333ff); color: white; }
+        .btn-run:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 0, 204, 0.5); }
+
+        #tables {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px; margin-top: 20px;
+        }
+
+        .table-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 15px;
+            border-bottom: 3px solid #4facfe;
+        }
+
+        #result {
+            margin-top: 25px;
+            font-size: 1.4rem;
+            font-family: 'Orbitron', sans-serif;
+            padding: 25px;
+            border-radius: 15px;
+            transition: 0.5s;
+        }
+
+        .success { color: #00ff88; border: 2px solid #00ff88; background: rgba(0,255,136,0.1); box-shadow: 0 0 20px rgba(0,255,136,0.2); }
+        .danger { color: #ff4444; border: 2px solid #ff4444; background: rgba(255,68,68,0.1); box-shadow: 0 0 20px rgba(255,68,68,0.2); }
+
+        #requestSection {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 20px;
+            border: 1px dashed rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-animate"></div>
+
+<div class="container">
+    <h2>Banker's Algorithm Simulator</h2>
+
+    <div class="input-group">
+        <div class="input-box"><span>Processes</span><input type="number" id="p" value="5"></div>
+        <div class="input-box"><span>Resources</span><input type="number" id="r" value="3"></div>
+    </div>
+
+    <button class="btn-gen" onclick="generate()">Generate Grid</button>
+
+    <div id="tables"></div>
+
+    <button class="btn-run" onclick="calculate()">Check Safety State</button>
+
+    <div id="result"></div>
+    <div id="requestSection"></div>
+</div>
+
+<script>
+    function generate() {
+        let p = document.getElementById("p").value;
+        let r = document.getElementById("r").value;
+        
+        let html = `
+            <div class="table-card"><h3>Allocation</h3><div id="allocInputs"></div></div>
+            <div class="table-card"><h3>Max</h3><div id="maxInputs"></div></div>
+            <div class="table-card"><h3>Available</h3><div id="availInputs"></div></div>
+        `;
+        document.getElementById("tables").innerHTML = html;
+
+        let aI = "", mI = "", avI = "";
+        for(let i=0; i<p; i++) {
+            aI += `P${i} `; mI += `P${i} `;
+            for(let j=0; j<r; j++) {
+                aI += `<input type="number" id="alloc${i}${j}" value="0">`;
+                mI += `<input type="number" id="max${i}${j}" value="0">`;
+            }
+            aI += "<br>"; mI += "<br>";
+        }
+        for(let j=0; j<r; j++) avI += `<input type="number" id="avail${j}" value="0">`;
+
+        document.getElementById("allocInputs").innerHTML = aI;
+        document.getElementById("maxInputs").innerHTML = mI;
+        document.getElementById("availInputs").innerHTML = avI;
+        document.getElementById("result").innerHTML = "";
+        document.getElementById("requestSection").innerHTML = "";
+    }
+
+    function calculate() {
+        let p = parseInt(document.getElementById("p").value);
+        let r = parseInt(document.getElementById("r").value);
+        let alloc = [], max = [], need = [], avail = [], work = [];
+        let finish = new Array(p).fill(false);
+        let safeSeq = [];
+
+        for(let i=0; i<p; i++) {
+            alloc[i] = []; max[i] = []; need[i] = [];
+            for(let j=0; j<r; j++) {
+                alloc[i][j] = parseInt(document.getElementById(`alloc${i}${j}`).value) || 0;
+                max[i][j] = parseInt(document.getElementById(`max${i}${j}`).value) || 0;
+                need[i][j] = max[i][j] - alloc[i][j];
+            }
+        }
+        for(let j=0; j<r; j++) avail[j] = parseInt(document.getElementById(`avail${j}`).value) || 0;
+        work = [...avail];
+
+        // Safety Algorithm logic
+        for(let k=0; k<p; k++) {
+            for(let i=0; i<p; i++) {
+                if(!finish[i]) {
+                    let canProceed = true;
+                    for(let j=0; j<r; j++) {
+                        if(need[i][j] > work[j]) canProceed = false;
+                    }
+                    if(canProceed) {
+                        for(let j=0; j<r; j++) work[j] += alloc[i][j];
+                        safeSeq.push("P" + i);
+                        finish[i] = true;
+                    }
+                }
+            }
+        }
+
+        let resBox = document.getElementById("result");
+        if(safeSeq.length == p) {
+            resBox.innerHTML = "SAFE STATE FOUND<br><span style='font-size:1rem; opacity:0.8;'>Sequence: " + safeSeq.join(" → ") + "</span>";
+            resBox.className = "success";
+            createRequestSection(p, r);
+        } else {
+            resBox.innerHTML = "UNSAFE STATE: DEADLOCK DETECTED";
+            resBox.className = "danger";
+            document.getElementById("requestSection").innerHTML = "";
+        }
+    }
+
+    function createRequestSection(p, r) {
+        let html = `<h3>Verify New Resource Request</h3>
+            Process: <input id='reqIdx' type='number' min='0' max='${p-1}' value='0'> 
+            Vector: `;
+        for(let j=0; j<r; j++) html += `<input type="number" id="rv${j}" value="0"> `;
+        html += `<br><button class="btn-gen" onclick="testRequest()">Check Request</button>
+                 <div id="reqMsg" style="margin-top:15px; font-weight:bold;"></div>`;
+        document.getElementById("requestSection").innerHTML = html;
+    }
+
+    function testRequest() {
+        let pIdx = parseInt(document.getElementById('reqIdx').value);
+        let r = parseInt(document.getElementById("r").value);
+        let msg = document.getElementById("reqMsg");
+        
+        let avail = [];
+        for(let j=0; j<r; j++) avail[j] = parseInt(document.getElementById(`avail${j}`).value) || 0;
+        
+        let req = [];
+        for(let j=0; j<r; j++) req[j] = parseInt(document.getElementById(`rv${j}`).value) || 0;
+
+        let alloc = parseInt(document.getElementById(`alloc${pIdx}0`).value); // simplified check
+        let max = parseInt(document.getElementById(`max${pIdx}0`).value);
+
+        // Basic Check
+        for(let j=0; j<r; j++){
+            let needJ = (parseInt(document.getElementById(`max${pIdx}${j}`).value) || 0) - (parseInt(document.getElementById(`alloc${pIdx}${j}`).value) || 0);
+            if(req[j] > needJ) {
+                msg.innerHTML = "❌ DENIED: Request exceeds Need";
+                msg.style.color = "#ff4444";
+                return;
+            }
+            if(req[j] > avail[j]) {
+                msg.innerHTML = "⚠️ WAIT: Not enough resources available";
+                msg.style.color = "#ffd700";
+                return;
+            }
+        }
+        msg.innerHTML = "✅ GRANTED: System remains Safe";
+        msg.style.color = "#00ff88";
+    }
+</script>
+
+</body>
+</html>
